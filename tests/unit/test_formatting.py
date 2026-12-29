@@ -294,6 +294,33 @@ class TestFormatting:
         )
         assert policy.finding_ids == set(["RESOURCE_STAR"])
 
+    def test_condition_type_bool_array(self):
+        policy = analyze_policy_string(
+            """{
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Effect": "Allow",
+        "Action": "sts:AssumeRole",
+        "Resource": "arn:aws:iam::123456789012:role/Example",
+        "Condition": {"Bool": {"aws:MultiFactorAuthPresent": ["true"]}}
+    }]}""",
+            ignore_private_auditors=True,
+        )
+        assert policy.finding_ids == set()
+
+        bad = analyze_policy_string(
+            """{
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Effect": "Allow",
+        "Action": "sts:AssumeRole",
+        "Resource": "arn:aws:iam::123456789012:role/Example",
+        "Condition": {"Bool": {"aws:MultiFactorAuthPresent": ["maybe"]}}
+    }]}""",
+            ignore_private_auditors=True,
+        )
+        assert "MISMATCHED_TYPE_OPERATION_TO_NULL" in bad.finding_ids
+
     def test_condition_with_null(self):
         policy = analyze_policy_string(
             """{
